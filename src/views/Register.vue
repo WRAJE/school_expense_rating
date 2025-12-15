@@ -1,0 +1,173 @@
+<template>
+  <div>
+    <Navbar />
+    <div class="register-container">
+      <div class="register-card">
+        <h2>注册</h2>
+        <form @submit.prevent="handleRegister">
+          <div class="form-group">
+            <label>用户名</label>
+            <input
+              type="text"
+              v-model="username"
+              required
+              placeholder="请输入用户名"
+            />
+          </div>
+          <div class="form-group">
+            <label>邮箱</label>
+            <input
+              type="email"
+              v-model="email"
+              required
+              placeholder="请输入邮箱"
+            />
+          </div>
+          <div class="form-group">
+            <label>密码</label>
+            <input
+              type="password"
+              v-model="password"
+              required
+              placeholder="请输入密码"
+              minlength="6"
+            />
+          </div>
+          <div class="form-group">
+            <label>确认密码</label>
+            <input
+              type="password"
+              v-model="confirmPassword"
+              required
+              placeholder="请再次输入密码"
+            />
+          </div>
+          <div v-if="error" class="error-message">{{ error }}</div>
+          <div v-if="success" class="success-message">{{ success }}</div>
+          <button type="submit" class="btn btn-primary btn-full">注册</button>
+        </form>
+        <p class="login-link">
+          已有账号？<router-link to="/login">立即登录</router-link>
+        </p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
+import Navbar from '../components/Navbar.vue'
+
+const router = useRouter()
+const authStore = useAuthStore()
+
+const username = ref('')
+const email = ref('')
+const password = ref('')
+const confirmPassword = ref('')
+const error = ref('')
+const success = ref('')
+
+function handleRegister() {
+  error.value = ''
+  success.value = ''
+  
+  if (password.value !== confirmPassword.value) {
+    error.value = '两次输入的密码不一致'
+    return
+  }
+  
+  if (password.value.length < 6) {
+    error.value = '密码长度至少为6位'
+    return
+  }
+  
+  const result = authStore.register(username.value, email.value, password.value)
+  if (result.success) {
+    success.value = result.message
+    setTimeout(() => {
+      router.push('/')
+    }, 1000)
+  } else {
+    error.value = result.message
+  }
+}
+</script>
+
+<style scoped>
+.register-container {
+  min-height: calc(100vh - 80px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.register-card {
+  background: white;
+  padding: 40px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  width: 100%;
+  max-width: 400px;
+}
+
+.register-card h2 {
+  text-align: center;
+  margin-bottom: 30px;
+  font-size: 28px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.form-group input:focus {
+  border-color: #4CAF50;
+}
+
+.error-message {
+  color: #f44336;
+  margin-bottom: 15px;
+  font-size: 14px;
+}
+
+.success-message {
+  color: #4CAF50;
+  margin-bottom: 15px;
+  font-size: 14px;
+}
+
+.btn-full {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.login-link {
+  text-align: center;
+  margin-top: 20px;
+  color: #666;
+}
+
+.login-link a {
+  color: #4CAF50;
+  font-weight: 500;
+}
+</style>
+
