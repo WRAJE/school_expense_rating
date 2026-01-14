@@ -14,6 +14,12 @@ const routes = [
     meta: { requiresGuest: true }
   },
   {
+    path: '/admin-login',
+    name: 'AdminLogin',
+    component: () => import('../views/AdminLogin.vue'),
+    meta: { requiresGuest: true }
+  },
+  {
     path: '/register',
     name: 'Register',
     component: () => import('../views/Register.vue'),
@@ -39,6 +45,33 @@ const routes = [
     path: '/statistics',
     name: 'Statistics',
     component: () => import('../views/Statistics.vue')
+  },
+  {
+    path: '/school/:id',
+    name: 'SchoolDetail',
+    component: () => import('../views/SchoolDetail.vue')
+  },
+  {
+    path: '/admin',
+    name: 'Admin',
+    component: () => import('../views/Admin.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/submit-expense',
+    name: 'SubmitExpense',
+    component: () => import('../views/SubmitExpensePage.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/terms',
+    name: 'Terms',
+    component: () => import('../views/Terms.vue')
+  },
+  {
+    path: '/privacy',
+    name: 'Privacy',
+    component: () => import('../views/Privacy.vue')
   }
 ]
 
@@ -47,12 +80,22 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach((to, from, next) => {
-  // 在路由守卫中获取store，确保Pinia已初始化
+// 标记认证是否已初始化
+let authInitialized = false
+
+router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
+  
+  // 确保认证状态已初始化（只初始化一次）
+  if (!authInitialized) {
+    authInitialized = true
+    await authStore.initAuth()
+  }
   
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'Login' })
+  } else if (to.meta.requiresAdmin && (!authStore.isAuthenticated || !authStore.isAdmin)) {
+    next({ name: 'Home' })
   } else if (to.meta.requiresGuest && authStore.isAuthenticated) {
     next({ name: 'Home' })
   } else {

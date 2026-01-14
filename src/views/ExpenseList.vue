@@ -72,9 +72,8 @@
           <div class="expense-stats">
             <div class="price">¥{{ expense.price }}</div>
             <div class="rating-info">
-              <StarRating :model-value="getAverageRating(expense.expense_id)" :readonly="true" />
+              <TextRating :model-value="Math.round(getAverageRating(expense.expense_id))" :readonly="true" />
               <span class="rating-text">
-                {{ getAverageRating(expense.expense_id).toFixed(1) }} 
                 ({{ getRatingCount(expense.expense_id) }}条评价)
               </span>
             </div>
@@ -92,7 +91,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import Navbar from '../components/Navbar.vue'
-import StarRating from '../components/StarRating.vue'
+import TextRating from '../components/TextRating.vue'
 import { useDataStore } from '../stores/data'
 
 const dataStore = useDataStore()
@@ -217,7 +216,7 @@ function getRatingCount(expenseId) {
 
 .search-input:focus,
 .filter-select:focus {
-  border-color: #4CAF50;
+  border-color: #616161;
   outline: none;
 }
 
@@ -291,7 +290,7 @@ function getRatingCount(expenseId) {
 .expense-stats .price {
   font-size: 24px;
   font-weight: bold;
-  color: #4CAF50;
+  color: #616161;
   margin-bottom: 10px;
 }
 

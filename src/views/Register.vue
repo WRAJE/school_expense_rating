@@ -42,9 +42,41 @@
               placeholder="请再次输入密码"
             />
           </div>
+          
+          <div class="agreement-section">
+            <div class="agreement-item">
+              <label class="checkbox-label">
+                <input
+                  type="checkbox"
+                  v-model="agreedToTerms"
+                  required
+                  class="checkbox-input"
+                />
+                <span>我已阅读并同意 <router-link to="/terms" target="_blank" class="agreement-link">《法律免责声明》</router-link></span>
+              </label>
+            </div>
+            <div class="agreement-item">
+              <label class="checkbox-label">
+                <input
+                  type="checkbox"
+                  v-model="agreedToPrivacy"
+                  required
+                  class="checkbox-input"
+                />
+                <span>我已阅读并同意 <router-link to="/privacy" target="_blank" class="agreement-link">《用户隐私协议》</router-link></span>
+              </label>
+            </div>
+          </div>
+          
           <div v-if="error" class="error-message">{{ error }}</div>
           <div v-if="success" class="success-message">{{ success }}</div>
-          <button type="submit" class="btn btn-primary btn-full">注册</button>
+          <button 
+            type="submit" 
+            class="btn btn-primary btn-full"
+            :disabled="!agreedToTerms || !agreedToPrivacy"
+          >
+            注册
+          </button>
         </form>
         <p class="login-link">
           已有账号？<router-link to="/login">立即登录</router-link>
@@ -67,12 +99,19 @@ const username = ref('')
 const email = ref('')
 const password = ref('')
 const confirmPassword = ref('')
+const agreedToTerms = ref(false)
+const agreedToPrivacy = ref(false)
 const error = ref('')
 const success = ref('')
 
-function handleRegister() {
+async function handleRegister() {
   error.value = ''
   success.value = ''
+  
+  if (!agreedToTerms.value || !agreedToPrivacy.value) {
+    error.value = '请阅读并同意法律免责声明和用户隐私协议'
+    return
+  }
   
   if (password.value !== confirmPassword.value) {
     error.value = '两次输入的密码不一致'
@@ -84,14 +123,18 @@ function handleRegister() {
     return
   }
   
-  const result = authStore.register(username.value, email.value, password.value)
-  if (result.success) {
-    success.value = result.message
-    setTimeout(() => {
-      router.push('/')
-    }, 1000)
-  } else {
-    error.value = result.message
+  try {
+    const result = await authStore.register(username.value, email.value, password.value)
+    if (result.success) {
+      success.value = '注册成功！您的账号正在等待管理员审核，审核通过后即可登录使用。'
+      setTimeout(() => {
+        router.push('/')
+      }, 3000)
+    } else {
+      error.value = result.message
+    }
+  } catch (err) {
+    error.value = err.message || '注册失败，请重试'
   }
 }
 </script>
@@ -139,7 +182,7 @@ function handleRegister() {
 }
 
 .form-group input:focus {
-  border-color: #4CAF50;
+  border-color: #616161;
 }
 
 .error-message {
@@ -149,7 +192,7 @@ function handleRegister() {
 }
 
 .success-message {
-  color: #4CAF50;
+  color: #616161;
   margin-bottom: 15px;
   font-size: 14px;
 }
@@ -166,8 +209,56 @@ function handleRegister() {
 }
 
 .login-link a {
-  color: #4CAF50;
+  color: #616161;
   font-weight: 500;
+}
+
+.agreement-section {
+  margin: 20px 0;
+  padding: 15px;
+  background: #f9f9f9;
+  border-radius: 6px;
+}
+
+.agreement-item {
+  margin-bottom: 12px;
+}
+
+.agreement-item:last-child {
+  margin-bottom: 0;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #333;
+  line-height: 1.5;
+}
+
+.checkbox-input {
+  margin-top: 2px;
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.agreement-link {
+  color: #616161;
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.agreement-link:hover {
+  color: #333;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 </style>
 

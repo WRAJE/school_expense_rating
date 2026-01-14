@@ -4,13 +4,13 @@
     <div class="container" v-if="authStore.isAuthenticated">
       <div class="profile-header">
         <div class="profile-avatar">
-          <img :src="authStore.currentUser.avatar_url" :alt="authStore.currentUser.username" />
+          <Avatar :username="authStore.currentUser.username" :size="120" />
         </div>
         <div class="profile-info">
           <h1>{{ authStore.currentUser.username }}</h1>
           <p class="profile-email">{{ authStore.currentUser.email }}</p>
           <p class="profile-joined">
-            加入时间: {{ formatDate(authStore.currentUser.created_at) }}
+            加入时间: {{ formatDate(authStore.currentUser.dateJoined || authStore.currentUser.date_joined || authStore.currentUser.created_at) }}
           </p>
         </div>
       </div>
@@ -32,6 +32,12 @@
 
       <div class="profile-content">
         <div class="content-section">
+          <div class="section-header">
+            <h2>投稿费用项目</h2>
+            <router-link to="/submit-expense" class="btn btn-primary">去投稿</router-link>
+          </div>
+        </div>
+        <div class="content-section">
           <h2>我的评价</h2>
           <div v-if="userRatings.length === 0" class="empty-state">
             <p>您还没有发表任何评价</p>
@@ -40,23 +46,23 @@
           <div v-else class="ratings-list">
             <div
               v-for="rating in userRatings"
-              :key="rating.rating_id"
+              :key="rating.id || rating.ratingId || rating.rating_id"
               class="rating-item"
-              @click="$router.push(`/expense/${rating.expense_id}`)"
+              @click="$router.push(`/expense/${rating.expense || rating.expenseId || rating.expense_id}`)"
             >
               <div class="rating-item-header">
-                <h3>{{ getExpenseName(rating.expense_id) }}</h3>
-                <StarRating :model-value="rating.overall_rating" :readonly="true" />
+                <h3>{{ getExpenseName(rating.expense || rating.expenseId || rating.expense_id) }}</h3>
+                <span class="rating-text">{{ getRatingText(rating.overallRating || rating.overall_rating) }}</span>
               </div>
               <div class="rating-item-meta">
-                <span class="school-name">{{ getSchoolNameByExpense(rating.expense_id) }}</span>
-                <span class="rating-date">{{ formatDate(rating.created_at) }}</span>
+                <span class="school-name">{{ getSchoolNameByExpense(rating.expense || rating.expenseId || rating.expense_id) }}</span>
+                <span class="rating-date">{{ formatDate(rating.createdAt || rating.created_at) }}</span>
               </div>
               <div v-if="rating.comment" class="rating-item-comment">
                 {{ rating.comment }}
               </div>
               <div class="rating-item-details">
-                <span>性价比: {{ rating.value_for_money }}⭐</span>
+                <span>性价比: {{ rating.valueForMoney || rating.value_for_money }}⭐</span>
                 <span>透明度: {{ rating.transparency }}⭐</span>
                 <span>必要性: {{ rating.necessity }}⭐</span>
               </div>
@@ -72,14 +78,14 @@
           <div v-else class="comments-list">
             <div
               v-for="comment in userComments"
-              :key="comment.comment_id"
+              :key="comment.id || comment.commentId || comment.comment_id"
               class="comment-item"
               @click="goToExpense(comment)"
             >
               <div class="comment-content">{{ comment.content }}</div>
               <div class="comment-meta">
-                <span>{{ formatDate(comment.created_at) }}</span>
-                <span>👍 {{ getCommentVoteCount(comment.comment_id) }}</span>
+                <span>{{ formatDate(comment.createdAt || comment.created_at) }}</span>
+                <span>👍 {{ getCommentVoteCount(comment.id || comment.commentId || comment.comment_id) }}</span>
               </div>
             </div>
           </div>
@@ -96,10 +102,10 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Navbar from '../components/Navbar.vue'
-import StarRating from '../components/StarRating.vue'
+import Avatar from '../components/Avatar.vue'
 import { useAuthStore } from '../stores/auth'
 import { useDataStore } from '../stores/data'
 
@@ -107,19 +113,50 @@ const router = useRouter()
 const authStore = useAuthStore()
 const dataStore = useDataStore()
 
+onMounted(async () => {
+  // 确保认证状态已初始化
+  await authStore.initAuth()
+  
+  if (authStore.isAuthenticated) {
+    // 加载用户相关的数据（不阻塞页面渲染）
+    const userId = authStore.currentUser.id || authStore.currentUser.userId || authStore.currentUser.user_id
+    Promise.all([
+      dataStore.loadRatings({ user_id: userId }),
+      dataStore.loadComments(),
+      dataStore.loadExpenses(),
+      dataStore.loadSchools(),
+      dataStore.loadCategories(),
+    ]).catch(error => {
+      console.error('Load profile data error:', error)
+    })
+  }
+})
+
 const userRatings = computed(() => {
   if (!authStore.isAuthenticated) return []
-  return dataStore.ratings.filter(r => r.user_id === authStore.currentUser.user_id)
+  const userId = authStore.currentUser.id || authStore.currentUser.userId || authStore.currentUser.user_id
+  return dataStore.ratings.filter(r => {
+    const ratingUserId = r.user || r.userId || r.user_id
+    return ratingUserId === userId
+  })
 })
 
 const userComments = computed(() => {
   if (!authStore.isAuthenticated) return []
-  return dataStore.comments.filter(c => c.user_id === authStore.currentUser.user_id)
+  const userId = authStore.currentUser.id || authStore.currentUser.userId || authStore.currentUser.user_id
+  return dataStore.comments.filter(c => {
+    const commentUserId = c.user || c.userId || c.user_id
+    return commentUserId === userId
+  })
 })
 
 const userVotes = computed(() => {
   if (!authStore.isAuthenticated) return []
-  return dataStore.commentVotes.filter(v => v.user_id === authStore.currentUser.user_id)
+  const userId = authStore.currentUser.id || authStore.currentUser.userId || authStore.currentUser.user_id
+  // 从评论中统计点赞数
+  return userComments.value.reduce((count, comment) => {
+    return count + (dataStore.getCommentVoteCount(comment.id || comment.commentId || comment.comment_id) || 0)
+  }, 0)
 })
 
 function getExpenseName(expenseId) {
@@ -130,7 +167,8 @@ function getExpenseName(expenseId) {
 function getSchoolNameByExpense(expenseId) {
   const expense = dataStore.getExpenseById(expenseId)
   if (!expense) return '未知学校'
-  const school = dataStore.getSchoolById(expense.school_id)
+  const schoolId = expense.school || expense.schoolId || expense.school_id
+  const school = dataStore.getSchoolById(schoolId)
   return school ? school.name : '未知学校'
 }
 
@@ -145,9 +183,14 @@ function formatDate(dateString) {
 
 function goToExpense(comment) {
   // 通过评论找到对应的评价，再找到费用
-  const rating = dataStore.ratings.find(r => r.rating_id === comment.rating_id)
+  const ratingId = comment.rating || comment.ratingId || comment.rating_id
+  const rating = dataStore.ratings.find(r => {
+    const rId = r.id || r.ratingId || r.rating_id
+    return rId === ratingId
+  })
   if (rating) {
-    router.push(`/expense/${rating.expense_id}`)
+    const expenseId = rating.expense || rating.expenseId || rating.expense_id
+    router.push(`/expense/${expenseId}`)
   }
 }
 </script>
@@ -164,11 +207,11 @@ function goToExpense(comment) {
   align-items: center;
 }
 
-.profile-avatar img {
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  border: 4px solid #4CAF50;
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
 }
 
 .profile-info h1 {
@@ -205,7 +248,7 @@ function goToExpense(comment) {
 .stat-number {
   font-size: 36px;
   font-weight: bold;
-  color: #4CAF50;
+  color: #616161;
   margin-bottom: 8px;
 }
 

@@ -9,15 +9,17 @@
           <router-link to="/" class="nav-link">首页</router-link>
           <router-link to="/expenses" class="nav-link">费用列表</router-link>
           <router-link to="/statistics" class="nav-link">统计排名</router-link>
-          <template v-if="authStore.isAuthenticated">
+          <template v-if="authStore.isAuthenticated && authStore.currentUser && authStore.currentUser.username">
+            <router-link v-if="authStore.isAdmin" to="/admin" class="nav-link">管理员</router-link>
             <router-link to="/profile" class="nav-link">
-              <img :src="authStore.currentUser.avatar_url" :alt="authStore.currentUser.username" class="avatar-small">
+              <Avatar :username="authStore.currentUser.username" :size="24" />
               {{ authStore.currentUser.username }}
             </router-link>
             <button @click="handleLogout" class="btn btn-outline">退出</button>
           </template>
           <template v-else>
-            <router-link to="/login" class="btn btn-outline">登录</router-link>
+            <router-link to="/login" class="btn btn-outline">用户登录</router-link>
+            <router-link to="/admin-login" class="btn btn-outline admin-login-btn">管理员登录</router-link>
             <router-link to="/register" class="btn btn-primary">注册</router-link>
           </template>
         </div>
@@ -29,6 +31,7 @@
 <script setup>
 import { useAuthStore } from '../stores/auth'
 import { useRouter } from 'vue-router'
+import Avatar from './Avatar.vue'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -57,7 +60,7 @@ function handleLogout() {
 
 .logo h1 {
   font-size: 24px;
-  color: #4CAF50;
+  color: #616161;
   margin: 0;
 }
 
@@ -77,17 +80,22 @@ function handleLogout() {
 }
 
 .nav-link:hover {
-  color: #4CAF50;
+  color: #616161;
 }
 
 .nav-link.router-link-active {
-  color: #4CAF50;
+  color: #616161;
 }
 
-.avatar-small {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+.admin-login-btn {
+  border-color: #616161;
+  color: #616161;
 }
+
+.admin-login-btn:hover {
+  background: #616161;
+  color: white;
+}
+
 </style>
 

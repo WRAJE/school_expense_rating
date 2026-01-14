@@ -49,8 +49,7 @@
               <span class="stat-rank">{{ index + 1 }}</span>
               <span class="stat-name">{{ item.name }}</span>
               <div class="stat-rating">
-                <StarRating :model-value="item.avgRating" :readonly="true" />
-                <span class="rating-value">{{ item.avgRating.toFixed(1) }}</span>
+                <TextRating :model-value="Math.round(item.avgRating)" :readonly="true" />
               </div>
             </div>
           </div>
@@ -116,8 +115,7 @@
                 <div class="detail-item">
                   <span>平均评分:</span>
                   <div class="detail-rating">
-                    <StarRating :model-value="school.avgRating" :readonly="true" />
-                    <span>{{ school.avgRating.toFixed(1) }}</span>
+                    <TextRating :model-value="Math.round(school.avgRating)" :readonly="true" />
                   </div>
                 </div>
               </div>
@@ -132,7 +130,7 @@
 <script setup>
 import { computed } from 'vue'
 import Navbar from '../components/Navbar.vue'
-import StarRating from '../components/StarRating.vue'
+import TextRating from '../components/TextRating.vue'
 import { useDataStore } from '../stores/data'
 
 const dataStore = useDataStore()
@@ -365,7 +363,7 @@ const schoolStats = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #4CAF50;
+  background: #616161;
   color: white;
   border-radius: 50%;
   font-weight: bold;
@@ -379,7 +377,7 @@ const schoolStats = computed(() => {
 
 .stat-value {
   font-weight: bold;
-  color: #4CAF50;
+  color: #616161;
 }
 
 .stat-rating {
@@ -390,7 +388,7 @@ const schoolStats = computed(() => {
 
 .rating-value {
   font-weight: bold;
-  color: #4CAF50;
+  color: #616161;
 }
 
 .charts-section {
@@ -447,7 +445,7 @@ const schoolStats = computed(() => {
 
 .distribution-fill {
   height: 100%;
-  background: linear-gradient(90deg, #4CAF50, #45a049);
+  background: linear-gradient(90deg, #616161, #424242);
   transition: width 0.3s;
 }
 
@@ -495,7 +493,7 @@ const schoolStats = computed(() => {
 
 .detail-value {
   font-weight: bold;
-  color: #4CAF50;
+  color: #616161;
 }
 
 .detail-rating {

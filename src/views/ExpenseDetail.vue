@@ -14,8 +14,8 @@
         <div class="expense-price">
           <div class="price">¥{{ expense.price }}</div>
           <div class="overall-rating">
-            <StarRating :model-value="averageRating" :readonly="true" />
-            <span class="rating-text">{{ averageRating.toFixed(1) }} ({{ ratingCount }}条评价)</span>
+            <TextRating :model-value="Math.round(averageRating)" :readonly="true" />
+            <span class="rating-text">({{ ratingCount }}条评价)</span>
           </div>
         </div>
       </div>
@@ -25,23 +25,19 @@
         <div class="breakdown-grid">
           <div class="breakdown-item">
             <span class="breakdown-label">总体评分</span>
-            <StarRating :model-value="averageRating" :readonly="true" />
-            <span class="breakdown-value">{{ averageRating.toFixed(1) }}</span>
+            <TextRating :model-value="Math.round(averageRating)" :readonly="true" />
           </div>
           <div class="breakdown-item">
             <span class="breakdown-label">性价比</span>
-            <StarRating :model-value="averageValueForMoney" :readonly="true" />
-            <span class="breakdown-value">{{ averageValueForMoney.toFixed(1) }}</span>
+            <TextRating :model-value="Math.round(averageValueForMoney)" :readonly="true" />
           </div>
           <div class="breakdown-item">
             <span class="breakdown-label">透明度</span>
-            <StarRating :model-value="averageTransparency" :readonly="true" />
-            <span class="breakdown-value">{{ averageTransparency.toFixed(1) }}</span>
+            <TextRating :model-value="Math.round(averageTransparency)" :readonly="true" />
           </div>
           <div class="breakdown-item">
             <span class="breakdown-label">必要性</span>
-            <StarRating :model-value="averageNecessity" :readonly="true" />
-            <span class="breakdown-value">{{ averageNecessity.toFixed(1) }}</span>
+            <TextRating :model-value="Math.round(averageNecessity)" :readonly="true" />
           </div>
         </div>
       </div>
@@ -64,19 +60,19 @@
         <form @submit.prevent="submitRating">
           <div class="form-group">
             <label>总体评分</label>
-            <StarRating v-model="newRating.overall_rating" />
+            <TextRating v-model="newRating.overall_rating" />
           </div>
           <div class="form-group">
             <label>性价比</label>
-            <StarRating v-model="newRating.value_for_money" />
+            <TextRating v-model="newRating.value_for_money" />
           </div>
           <div class="form-group">
             <label>透明度</label>
-            <StarRating v-model="newRating.transparency" />
+            <TextRating v-model="newRating.transparency" />
           </div>
           <div class="form-group">
             <label>必要性</label>
-            <StarRating v-model="newRating.necessity" />
+            <TextRating v-model="newRating.necessity" />
           </div>
           <div class="form-group">
             <label>评论</label>
@@ -129,21 +125,21 @@
                 </div>
               </div>
               <div class="rating-stars">
-                <StarRating :model-value="rating.overall_rating" :readonly="true" />
+                <TextRating :model-value="rating.overall_rating" :readonly="true" />
               </div>
             </div>
             <div class="rating-details">
               <div class="detail-item">
                 <span>性价比:</span>
-                <StarRating :model-value="rating.value_for_money" :readonly="true" />
+                <TextRating :model-value="rating.value_for_money" :readonly="true" />
               </div>
               <div class="detail-item">
                 <span>透明度:</span>
-                <StarRating :model-value="rating.transparency" :readonly="true" />
+                <TextRating :model-value="rating.transparency" :readonly="true" />
               </div>
               <div class="detail-item">
                 <span>必要性:</span>
-                <StarRating :model-value="rating.necessity" :readonly="true" />
+                <TextRating :model-value="rating.necessity" :readonly="true" />
               </div>
             </div>
             <div v-if="rating.comment" class="rating-comment">
@@ -176,11 +172,18 @@
                 <div class="comment-content">{{ comment.content }}</div>
                 <div class="comment-actions">
                   <button
-                    @click="voteComment(comment.comment_id)"
+                    @click="voteComment(comment.comment_id, true)"
                     class="vote-btn"
-                    :disabled="!authStore.isAuthenticated"
+                    :class="{ active: getUserVoteStatus(comment.comment_id) === 'upvote' }"
                   >
                     👍 {{ getCommentVoteCount(comment.comment_id) }}
+                  </button>
+                  <button
+                    @click="voteComment(comment.comment_id, false)"
+                    class="vote-btn downvote-btn"
+                    :class="{ active: getUserVoteStatus(comment.comment_id) === 'downvote' }"
+                  >
+                    👎 {{ getCommentDownvoteCount(comment.comment_id) }}
                   </button>
                 </div>
               </div>
@@ -216,7 +219,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Navbar from '../components/Navbar.vue'
-import StarRating from '../components/StarRating.vue'
+import TextRating from '../components/TextRating.vue'
 import { useAuthStore } from '../stores/auth'
 import { useDataStore } from '../stores/data'
 
@@ -241,11 +244,30 @@ const selectedTags = ref([])
 
 const expenseId = parseInt(route.params.id)
 
-onMounted(() => {
-  expense.value = dataStore.getExpenseById(expenseId)
-  if (!expense.value) {
-    router.push('/expenses')
-  }
+onMounted(async () => {
+  // 确保认证状态已初始化
+  await authStore.initAuth()
+  
+  // 加载数据（不阻塞页面渲染）
+  Promise.all([
+    dataStore.loadExpenses(),
+    dataStore.loadSchools(),
+    dataStore.loadCategories(),
+    dataStore.loadRatings(),
+    dataStore.loadTags(),
+    dataStore.loadComments(),
+  ]).then(() => {
+    expense.value = dataStore.getExpenseById(expenseId)
+    if (!expense.value) {
+      router.push('/expenses')
+    }
+  }).catch(error => {
+    console.error('Load expense data error:', error)
+    expense.value = dataStore.getExpenseById(expenseId)
+    if (!expense.value) {
+      router.push('/expenses')
+    }
+  })
 })
 
 const ratings = computed(() => {
@@ -310,6 +332,15 @@ function getCommentVoteCount(commentId) {
   return dataStore.getCommentVoteCount(commentId)
 }
 
+function getCommentDownvoteCount(commentId) {
+  return dataStore.getCommentDownvoteCount(commentId)
+}
+
+function getUserVoteStatus(commentId) {
+  if (!authStore.isAuthenticated) return null
+  return dataStore.getUserVoteStatus(commentId, authStore.currentUser.user_id)
+}
+
 function formatDate(dateString) {
   const date = new Date(dateString)
   return date.toLocaleDateString('zh-CN')
@@ -325,7 +356,7 @@ function toggleTag(tagId) {
 }
 
 function submitRating() {
-  if (!newRating.value.overall_rating) {
+  if (!newRating.value.overall_rating || newRating.value.overall_rating === 0) {
     alert('请至少选择总体评分')
     return
   }
@@ -347,10 +378,10 @@ function submitRating() {
 
   // 重置表单
   newRating.value = {
-    overall_rating: 0,
-    value_for_money: 0,
-    transparency: 0,
-    necessity: 0,
+    overall_rating: 5,
+    value_for_money: 5,
+    transparency: 5,
+    necessity: 5,
     comment: ''
   }
   selectedTags.value = []
@@ -360,10 +391,10 @@ function submitRating() {
 function cancelRating() {
   showRatingForm.value = false
   newRating.value = {
-    overall_rating: 0,
-    value_for_money: 0,
-    transparency: 0,
-    necessity: 0,
+    overall_rating: 5,
+    value_for_money: 5,
+    transparency: 5,
+    necessity: 5,
     comment: ''
   }
   selectedTags.value = []
@@ -382,18 +413,19 @@ function submitComment(ratingId) {
   newComments.value[ratingId] = ''
 }
 
-function voteComment(commentId) {
-  if (!authStore.isAuthenticated) return
+function voteComment(commentId, isUpvote) {
+  if (!authStore.isAuthenticated) {
+    router.push('/login')
+    return
+  }
 
-  const success = dataStore.addCommentVote({
+  const result = dataStore.addCommentVote({
     comment_id: commentId,
     user_id: authStore.currentUser.user_id,
-    is_upvote: true
+    is_upvote: isUpvote
   })
 
-  if (!success) {
-    alert('您已经点过赞了')
-  }
+  // 切换功能已内置在 addCommentVote 中，无需额外提示
 }
 </script>
 
@@ -450,7 +482,7 @@ function voteComment(commentId) {
 .expense-price .price {
   font-size: 36px;
   font-weight: bold;
-  color: #4CAF50;
+  color: #616161;
   margin-bottom: 15px;
 }
 
@@ -502,7 +534,7 @@ function voteComment(commentId) {
 .breakdown-value {
   font-size: 18px;
   font-weight: bold;
-  color: #4CAF50;
+  color: #616161;
 }
 
 .actions-section {
@@ -557,13 +589,13 @@ function voteComment(commentId) {
 }
 
 .tag-option:hover {
-  border-color: #4CAF50;
+  border-color: #616161;
 }
 
 .tag-option.active {
-  background: #4CAF50;
+  background: #616161;
   color: white;
-  border-color: #4CAF50;
+  border-color: #616161;
 }
 
 .form-actions {
@@ -703,6 +735,8 @@ function voteComment(commentId) {
 
 .comment-actions {
   margin-top: 8px;
+  display: flex;
+  gap: 8px;
 }
 
 .vote-btn {
@@ -722,6 +756,19 @@ function voteComment(commentId) {
 .vote-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.vote-btn.active {
+  background: #E3F2FD;
+  border-color: #1976D2;
+  color: #1976D2;
+  font-weight: 500;
+}
+
+.downvote-btn.active {
+  background: #FFEBEE;
+  border-color: #D32F2F;
+  color: #D32F2F;
 }
 
 .add-comment {

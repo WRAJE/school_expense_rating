@@ -3,15 +3,15 @@
     <Navbar />
     <div class="login-container">
       <div class="login-card">
-        <h2>登录</h2>
+        <h2>用户登录</h2>
         <form @submit.prevent="handleLogin">
           <div class="form-group">
-            <label>邮箱</label>
+            <label>用户名或邮箱</label>
             <input
-              type="email"
+              type="text"
               v-model="email"
               required
-              placeholder="请输入邮箱"
+              placeholder="请输入用户名或邮箱"
             />
           </div>
           <div class="form-group">
@@ -24,15 +24,13 @@
             />
           </div>
           <div v-if="error" class="error-message">{{ error }}</div>
-          <button type="submit" class="btn btn-primary btn-full">登录</button>
+          <button type="submit" class="btn btn-primary btn-full">用户登录</button>
         </form>
-        <p class="register-link">
-          还没有账号？<router-link to="/register">立即注册</router-link>
-        </p>
-        <div class="demo-info">
-          <p><strong>演示账号：</strong></p>
-          <p>邮箱: zhangsan@example.com</p>
-          <p>密码: password123</p>
+        <div class="login-links">
+          <p class="register-link">
+            还没有账号？<router-link to="/register">立即注册</router-link>
+          </p>
+          <router-link to="/admin-login" class="link-text">管理员登录</router-link>
         </div>
       </div>
     </div>
@@ -52,9 +50,10 @@ const email = ref('')
 const password = ref('')
 const error = ref('')
 
-function handleLogin() {
+async function handleLogin() {
   error.value = ''
-  if (authStore.login(email.value, password.value)) {
+  const success = await authStore.login(email.value, password.value)
+  if (success) {
     router.push('/')
   } else {
     error.value = '邮箱或密码错误'
@@ -119,15 +118,37 @@ function handleLogin() {
   margin-top: 10px;
 }
 
-.register-link {
+.login-links {
   text-align: center;
   margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.register-link {
   color: #666;
+  margin: 0;
 }
 
 .register-link a {
-  color: #4CAF50;
+  color: #666;
   font-weight: 500;
+}
+
+.register-link a:hover {
+  color: #616161;
+}
+
+.link-text {
+  color: #666;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.link-text:hover {
+  color: #616161;
+  text-decoration: underline;
 }
 
 .demo-info {
